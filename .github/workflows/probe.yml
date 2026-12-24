@@ -1,0 +1,31 @@
+name: process cache probe
+on:
+  push:
+    branches: ["deneme/process-cache"]
+permissions:
+  contents: read
+concurrency:
+  group: process-cache
+  cancel-in-progress: true
+env:
+  PYTHONUTF8: "1"
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        part: [reuse, suite]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          pip install -q uv
+          git worktree add -q ../main efbb414edc45b9fa32244a9948f042dabc256b39
+          git worktree add -q ../fix 366c7ca1b3355a61096c8c32576e0cbf0dd917d7
+          foreach ($d in "main", "fix") { Push-Location ../$d; uv sync -q --frozen --extra dev; Pop-Location }
+      - run: ./probe/${{ matrix.part }}.ps1
